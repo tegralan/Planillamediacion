@@ -151,9 +151,9 @@
       return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true });
     }).then(function (pdf) {
       var n = pdf.getPageCount();
-      if (n > 2) {
+      if (n > 3) {
         caja.innerHTML = '<div class="aviso"><strong>El PDF tiene ' + n + " carillas</strong>" +
-          "El art. 92 se admite con 2 como máximo. Recortalo antes de adjuntarlo.</div>";
+          "El art. 92 se admite con 3 como máximo. Recortalo antes de adjuntarlo.</div>";
         document.getElementById("art92").value = "";
       } else {
         estado.art92 = f; estado.art92ok = true;
