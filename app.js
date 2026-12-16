@@ -32,8 +32,7 @@
     { k:"nombre",  et:"Nombre y apellido", ancho:true },
     { k:"doc",     et:"DNI / Pasaporte" },
     { k:"telefono", et:"Teléfono de contacto" },
-    { k:"mail",    et:"Correo electrónico" },
-    { k:"conformidad", et:"Conformidad", ops:["", "Sí", "No", "Pendiente", "Sin contacto"] }
+    { k:"mail",    et:"Correo electrónico" }
   ];
 
   // Cada denunciado lleva su propia defensa: son distintas entre si.
@@ -50,7 +49,7 @@
   var ETIQUETA = { denunciantes: "Denunciante", denunciados: "Denunciado" };
 
   function nuevaParte(tipo) {
-    var p = { nombre:"", doc:"", telefono:"", mail:"", conformidad:"" };
+    var p = { nombre:"", doc:"", telefono:"", mail:"" };
     if (tipo === "denunciados") { p.defensa = ""; p.defensaTel = ""; p.defensaMail = ""; }
     return p;
   }
@@ -188,8 +187,7 @@
       denunciantes: estado.denunciantes, denunciados: estado.denunciados,
       asesoria: leer("asesoria"), asesoriaTel: leer("asesoriaTel"),
       fiscalia: leer("fiscalia"), sumariante: leer("sumariante"),
-      fiscaliaTel: leer("fiscaliaTel"), fiscaliaMail: leer("fiscaliaMail"),
-      modalidad: leer("modalidad")
+      fiscaliaTel: leer("fiscaliaTel"), fiscaliaMail: leer("fiscaliaMail")
     };
 
     var faltan = [];
@@ -199,7 +197,6 @@
     if (!d.denunciantes.length) faltan.push("al menos un denunciante");
     if (!d.denunciados.length) faltan.push("al menos un denunciado");
     if (!d.fiscalia) faltan.push("fiscalía interviniente");
-    if (!d.modalidad) faltan.push("modalidad");
 
     var sinTel = d.denunciantes.concat(d.denunciados).filter(function (p) {
       return !p.telefono;
@@ -302,16 +299,7 @@
 
     h += "<h2>Contacto de fiscalía</h2>" + tablaHTML([
       ["Fiscalía interviniente", d.fiscalia], ["Sumariante", d.sumariante],
-      ["Teléfono de contacto", d.fiscaliaTel], ["Correo electrónico", d.fiscaliaMail],
-      ["Modalidad requerida", d.modalidad]]);
-
-    h += "<h2>Conformidad de las partes</h2>";
-    h += '<p class="conf">Asimismo, se deberá dejar constancia de la voluntad de las partes para ' +
-      "realizar el proceso de mediación o conciliación.</p>";
-    var confs = [];
-    d.denunciantes.forEach(function (p, i) { confs.push(["Conformidad del denunciante " + (i + 1), p.conformidad]); });
-    d.denunciados.forEach(function (p, i) { confs.push(["Conformidad del denunciado " + (i + 1), p.conformidad]); });
-    h += tablaHTML(confs);
+      ["Teléfono de contacto", d.fiscaliaTel], ["Correo electrónico", d.fiscaliaMail]]);
 
     h += '<p class="cierre">Remitir a ' + DESTINO + " o realizar la actuación por el sistema EJE, según corresponda.</p>";
     return h;

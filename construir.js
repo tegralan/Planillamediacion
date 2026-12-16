@@ -147,26 +147,8 @@ function construirFicha(JSZipRef, datos, membreteBytes) {
     ["Fiscal\u00EDa interviniente", datos.fiscalia],
     ["Sumariante", datos.sumariante],
     ["Tel\u00E9fono de contacto", datos.fiscaliaTel],
-    ["Correo electr\u00F3nico", datos.fiscaliaMail],
-    ["Modalidad requerida", datos.modalidad]
+    ["Correo electr\u00F3nico", datos.fiscaliaMail]
   ]);
-  cuerpo += nota("Modalidad: virtual o presencial. Se indica al solicitar, para evitar reprogramaciones.");
-
-  // ---- conformidad ----
-  cuerpo += seccion("Conformidad de las partes");
-  cuerpo += parrafo(run(
-    "Asimismo, se deber\u00E1 dejar constancia de la voluntad de las partes para realizar " +
-    "el proceso de mediaci\u00F3n o conciliaci\u00F3n.", { b: true, i: true }),
-    { align: "both", before: 40, after: 100 });
-
-  var confs = [];
-  datos.denunciantes.forEach(function (p, i) {
-    confs.push(["Conformidad del denunciante " + (i + 1), p.conformidad]);
-  });
-  datos.denunciados.forEach(function (p, i) {
-    confs.push(["Conformidad del denunciado " + (i + 1), p.conformidad]);
-  });
-  cuerpo += tabla(confs);
 
   cuerpo += parrafo(run(
     "Remitir a mediaciononline@jusbaires.gob.ar o realizar la actuaci\u00F3n por el sistema EJE, " +
