@@ -92,6 +92,11 @@
   }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 
+  /* Lo que se sacó del Extractor de Datos (la × del bot) no se muestra ni va a la ficha.
+     El bot lo marca en body[data-ocultos]; «Mostrar todo» lo vuelve a mostrar. */
+  .oculto-bot { display:none !important; }
+  #avisoOcultos .pie { margin:0 0 18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
   /* vista de impresion: se usa para "Guardar como PDF" */
   #impresion { display:none; }
   @media print {
@@ -124,6 +129,8 @@
     <p>“Centro de Mediación y Métodos Alternativos de Abordaje y Solución de Conflictos”. Completar y generar la ficha. Nada se envía: el archivo se descarga en esta computadora.</p>
   </div>
 
+  <div id="avisoOcultos" hidden></div>
+
   <section class="paso">
     <h2><span class="n">01</span> Identificación de la causa</h2>
     <div class="rejilla">
@@ -153,7 +160,7 @@
     <p class="pie">Cada denunciado lleva su propia defensa dentro del mismo bloque. Para muchas partes conviene «Pegar listado»: una por línea, con los datos separados por tabulaciones — como salen de una planilla.</p>
   </section>
 
-  <section class="paso">
+  <section class="paso" data-ocultable>
     <h2><span class="n">04</span> Asesoría Tutelar</h2>
     <div class="rejilla">
       <div class="campo"><label class="et" for="asesoria">Asesoría Tutelar de la causa</label><input type="text" id="asesoria" placeholder="solo si hay menores"></div>
@@ -161,7 +168,7 @@
     </div>
   </section>
 
-  <section class="paso">
+  <section class="paso" data-ocultable>
     <h2><span class="n">05</span> Contacto de fiscalía</h2>
     <div class="rejilla">
       <div class="campo"><label class="et" for="fiscalia">Fiscalía interviniente</label><input type="text" id="fiscalia"></div>

@@ -66,30 +66,39 @@ function construirFicha(JSZipRef, datos, membreteBytes) {
   // Modelo de ficha: sin membrete, titulo ni introduccion; solo las secciones con sus tablas.
   membreteBytes = null;
 
+  // Lo que se saco del Extractor de Datos (datos.ocultos) no va a la ficha;
+  // una seccion que se queda sin filas no sale.
+  var oc = datos.ocultos || {};
+  var ver = function (filas) { return filas.filter(function (f) { return !(f[2] && oc[f[2]]); }); };
+  var seccionCon = function (titulo, filas) {
+    var v = ver(filas);
+    return v.length ? seccion(titulo) + tabla(v) : "";
+  };
+
   // ---- causa ----
-  cuerpo += seccion("Identificaci\u00F3n de la causa");
-  cuerpo += tabla([
+  cuerpo += seccionCon("Identificaci\u00F3n de la causa", [
     ["CUIJ EJE", datos.cuij],
-    ["MPF", datos.mpf],
-    ["Car\u00E1tula", datos.caratula],
-    ["Vencimiento de la IPP", datos.vencimiento]
+    ["MPF", datos.mpf, "mpf"],
+    ["Car\u00E1tula", datos.caratula, "caratula"],
+    ["Vencimiento de la IPP", datos.vencimiento, "vencimiento"]
   ]);
 
   // ---- partes ----
   // Cada denunciado lleva su propia defensa dentro del mismo bloque.
   var bloqueParte = function (titulo, p, conDefensa) {
+    var tipo = conDefensa ? "denunciados" : "denunciantes";
     var filas = [
       ["Nombre y apellido", p.nombre],
-      ["DNI / Pasaporte u otro", p.doc],
-      ["Tel\u00E9fono de contacto", p.telefono],
-      ["Correo electr\u00F3nico", p.mail]
+      ["DNI / Pasaporte u otro", p.doc, tipo + ".doc"],
+      ["Tel\u00E9fono de contacto", p.telefono, tipo + ".telefono"],
+      ["Correo electr\u00F3nico", p.mail, tipo + ".mail"]
     ];
     if (conDefensa) {
-      filas.push(["Defensor\u00EDa / abogado particular", p.defensa]);
-      filas.push(["Tel\u00E9fono de contacto", p.defensaTel]);
-      filas.push(["Correo electr\u00F3nico", p.defensaMail]);
+      filas.push(["Defensor\u00EDa / abogado particular", p.defensa, "denunciados.defensa"]);
+      filas.push(["Tel\u00E9fono de contacto", p.defensaTel, "denunciados.defensaTel"]);
+      filas.push(["Correo electr\u00F3nico", p.defensaMail, "denunciados.defensaMail"]);
     }
-    return seccion(titulo) + tabla(filas);
+    return seccion(titulo) + tabla(ver(filas));
   };
 
   datos.denunciantes.forEach(function (p, i) {
@@ -100,19 +109,17 @@ function construirFicha(JSZipRef, datos, membreteBytes) {
   });
 
   // ---- asesoria ----
-  cuerpo += seccion("Asesor\u00EDa Tutelar");
-  cuerpo += tabla([
-    ["Asesor\u00EDa Tutelar de la causa", datos.asesoria],
-    ["Tel\u00E9fono de contacto", datos.asesoriaTel]
+  cuerpo += seccionCon("Asesor\u00EDa Tutelar", [
+    ["Asesor\u00EDa Tutelar de la causa", datos.asesoria, "asesoria"],
+    ["Tel\u00E9fono de contacto", datos.asesoriaTel, "asesoriaTel"]
   ]);
 
   // ---- fiscalia ----
-  cuerpo += seccion("Contacto de fiscal\u00EDa");
-  cuerpo += tabla([
-    ["Fiscal\u00EDa interviniente", datos.fiscalia],
-    ["Sumariante", datos.sumariante],
-    ["Tel\u00E9fono de contacto", datos.fiscaliaTel],
-    ["Correo electr\u00F3nico", datos.fiscaliaMail]
+  cuerpo += seccionCon("Contacto de fiscal\u00EDa", [
+    ["Fiscal\u00EDa interviniente", datos.fiscalia, "fiscalia"],
+    ["Sumariante", datos.sumariante, "sumariante"],
+    ["Tel\u00E9fono de contacto", datos.fiscaliaTel, "fiscaliaTel"],
+    ["Correo electr\u00F3nico", datos.fiscaliaMail, "fiscaliaMail"]
   ]);
 
   cuerpo += parrafo("", { before: 260 });

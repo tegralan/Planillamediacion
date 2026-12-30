@@ -27,6 +27,64 @@
 
   var estado = { denunciantes: [], denunciados: [], art92: null, art92ok: false };
 
+  /* ---------------- lo que se sacó del Extractor de Datos ----------------
+     El bot (Extractor de Datos) marca en body[data-ocultos] los datos que se sacaron de su
+     lista con la ×: no se muestran y no van a la ficha (Word, PDF ni carpeta). Si a una
+     sección no le queda ningún casillero, no se muestra. «Mostrar todo» y «Vaciar el
+     formulario» vuelven a mostrar todo. El CUIJ y los nombres no se ocultan nunca. */
+  var NOMBRES_OCULTOS = {
+    mpf: "MPF", vencimiento: "Vencimiento de la IPP", caratula: "Carátula",
+    asesoria: "Asesoría Tutelar", asesoriaTel: "Teléfono de la Asesoría",
+    fiscalia: "Fiscalía interviniente", sumariante: "Sumariante",
+    fiscaliaTel: "Teléfono de la fiscalía", fiscaliaMail: "Correo de la fiscalía",
+    "denunciantes.doc": "DNI de los denunciantes", "denunciantes.telefono": "Teléfono de los denunciantes",
+    "denunciantes.mail": "Correo de los denunciantes",
+    "denunciados.doc": "DNI de los denunciados", "denunciados.telefono": "Teléfono de los denunciados",
+    "denunciados.mail": "Correo de los denunciados", "denunciados.defensa": "Defensoría",
+    "denunciados.defensaTel": "Teléfono de la defensa", "denunciados.defensaMail": "Correo de la defensa"
+  };
+
+  function ocultos() {
+    var o = {};
+    String(document.body.getAttribute("data-ocultos") || "").split(/\s+/).forEach(function (k) {
+      if (NOMBRES_OCULTOS[k]) o[k] = true;
+    });
+    return o;
+  }
+
+  function aplicarOcultos() {
+    var o = ocultos();
+    ["mpf", "vencimiento", "caratula", "asesoria", "asesoriaTel", "fiscalia", "sumariante", "fiscaliaTel", "fiscaliaMail"]
+      .forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.closest(".campo").classList.toggle("oculto-bot", !!o[id]);
+      });
+    ["denunciantes", "denunciados"].forEach(function (tipo) {
+      Array.prototype.forEach.call(document.querySelectorAll("#" + tipo + " [data-k]"), function (el) {
+        el.closest(".campo").classList.toggle("oculto-bot", !!o[tipo + "." + el.dataset.k]);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("section.paso[data-ocultable]"), function (sec) {
+      var aLaVista = Array.prototype.some.call(sec.querySelectorAll(".campo"), function (c) {
+        return !c.classList.contains("oculto-bot");
+      });
+      sec.classList.toggle("oculto-bot", !aLaVista);
+    });
+    var caja = document.getElementById("avisoOcultos");
+    if (!caja) return;
+    var lista = Object.keys(o).map(function (k) { return NOMBRES_OCULTOS[k]; });
+    if (!lista.length) { caja.hidden = true; caja.innerHTML = ""; return; }
+    caja.hidden = false;
+    caja.innerHTML = '<p class="pie"><span>Sin estos datos, porque se sacaron del Extractor de Datos (no salen en la ficha): ' +
+      esc(lista.join(" · ")) + '.</span><button class="sec mini" id="mostrarOcultos">Mostrar todo</button></p>';
+    document.getElementById("mostrarOcultos").addEventListener("click", function () {
+      document.body.removeAttribute("data-ocultos");
+      aplicarOcultos();
+    });
+  }
+
+  document.addEventListener("xd:ocultos", aplicarOcultos);
+
   // Campos comunes a toda parte. Un solo telefono: el de la parte, no el del abogado.
   var CAMPOS_BASE = [
     { k:"nombre",  et:"Nombre y apellido", ancho:true },
@@ -98,6 +156,8 @@
         pintarPartes(b.dataset.quitar);
       });
     });
+
+    aplicarOcultos();
   }
 
   // Pegar varias partes: una por linea, campos separados por tabulacion o punto y coma
@@ -181,29 +241,33 @@
   var DESTINO = CONFIG.destino;
 
   function recolectar() {
+    var oc = ocultos();
     var d = {
       cuij: leer("cuij"), mpf: leer("mpf"), caratula: leer("caratula"),
       vencimiento: leer("vencimiento"),
       denunciantes: estado.denunciantes, denunciados: estado.denunciados,
       asesoria: leer("asesoria"), asesoriaTel: leer("asesoriaTel"),
       fiscalia: leer("fiscalia"), sumariante: leer("sumariante"),
-      fiscaliaTel: leer("fiscaliaTel"), fiscaliaMail: leer("fiscaliaMail")
+      fiscaliaTel: leer("fiscaliaTel"), fiscaliaMail: leer("fiscaliaMail"),
+      ocultos: oc
     };
 
+    // lo que se sacó del Extractor de Datos no se reclama
     var faltan = [];
     if (!d.cuij) faltan.push("CUIJ EJE");
-    if (!d.caratula) faltan.push("carátula");
-    if (!d.vencimiento) faltan.push("vencimiento de la IPP");
+    if (!d.caratula && !oc.caratula) faltan.push("carátula");
+    if (!d.vencimiento && !oc.vencimiento) faltan.push("vencimiento de la IPP");
     if (!d.denunciantes.length) faltan.push("al menos un denunciante");
     if (!d.denunciados.length) faltan.push("al menos un denunciado");
-    if (!d.fiscalia) faltan.push("fiscalía interviniente");
+    if (!d.fiscalia && !oc.fiscalia) faltan.push("fiscalía interviniente");
 
-    var sinTel = d.denunciantes.concat(d.denunciados).filter(function (p) {
-      return !p.telefono;
-    }).length;
+    var sinTel = ["denunciantes", "denunciados"].reduce(function (n, tipo) {
+      if (oc[tipo + ".telefono"]) return n;
+      return n + d[tipo].filter(function (p) { return !p.telefono; }).length;
+    }, 0);
 
     // Sin defensa designada no se fija audiencia. Se cuenta por denunciado.
-    var sinDefensa = d.denunciados.filter(function (p) { return !p.defensa; }).length;
+    var sinDefensa = oc["denunciados.defensa"] ? 0 : d.denunciados.filter(function (p) { return !p.defensa; }).length;
 
     return { datos: d, faltan: faltan, sinTel: sinTel, sinDefensa: sinDefensa };
   }
@@ -263,6 +327,8 @@
   }
 
   function vistaImpresion(d) {
+    var oc = d.ocultos || {};
+    var ver = function (filas) { return filas.filter(function (f) { return !(f[2] && oc[f[2]]); }); };
     var h = '<img class="mem" src="data:image/png;base64,' + MEMBRETE_B64 + '" alt="">';
     h += '<p class="frase">\u201CCentro de Mediación y Métodos Alternativos de Abordaje y Solución de Conflictos\u201D</p>';
     h += "<h1>PROTOCOLO DE ACTUACIÓN PARA MEDIACIÓN</h1>";
@@ -271,35 +337,40 @@
       "que reglamenta el sistema de la virtualidad en las mediaciones.</p>";
     h += '<p class="intro"><strong>La ficha con los datos completos de las partes:</strong></p>';
 
-    h += "<h2>Identificación de la causa</h2>" + tablaHTML([
-      ["CUIJ EJE", d.cuij], ["MPF", d.mpf], ["Carátula", d.caratula],
-      ["Vencimiento de la IPP", d.vencimiento]]);
+    h += "<h2>Identificación de la causa</h2>" + tablaHTML(ver([
+      ["CUIJ EJE", d.cuij], ["MPF", d.mpf, "mpf"], ["Carátula", d.caratula, "caratula"],
+      ["Vencimiento de la IPP", d.vencimiento, "vencimiento"]]));
     h += '<p class="nota">Debe consignarse el CUIJ de EJE. El objeto de autos (DDH) consta en el ' +
       "Decreto de Determinación de los Hechos que se remite adjunto.</p>";
 
     var bloque = function (t, p, conDefensa) {
+      var tipo = conDefensa ? "denunciados" : "denunciantes";
       var filas = [
-        ["Nombre y apellido", p.nombre], ["DNI / Pasaporte u otro", p.doc],
-        ["Teléfono de contacto", p.telefono], ["Correo electrónico", p.mail]];
+        ["Nombre y apellido", p.nombre], ["DNI / Pasaporte u otro", p.doc, tipo + ".doc"],
+        ["Teléfono de contacto", p.telefono, tipo + ".telefono"], ["Correo electrónico", p.mail, tipo + ".mail"]];
       if (conDefensa) {
-        filas.push(["Defensoría / abogado particular", p.defensa]);
-        filas.push(["Teléfono de contacto", p.defensaTel]);
-        filas.push(["Correo electrónico", p.defensaMail]);
+        filas.push(["Defensoría / abogado particular", p.defensa, "denunciados.defensa"]);
+        filas.push(["Teléfono de contacto", p.defensaTel, "denunciados.defensaTel"]);
+        filas.push(["Correo electrónico", p.defensaMail, "denunciados.defensaMail"]);
       }
-      return "<h2>" + esc(t) + "</h2>" + tablaHTML(filas);
+      return "<h2>" + esc(t) + "</h2>" + tablaHTML(ver(filas));
     };
     d.denunciantes.forEach(function (p, i) { h += bloque("Parte denunciante " + (i + 1), p, false); });
     d.denunciados.forEach(function (p, i) { h += bloque("Parte denunciada " + (i + 1), p, true); });
     h += '<p class="nota">Los teléfonos de contacto de las partes son imprescindibles. El teléfono ' +
       "del abogado no reemplaza al de la parte. Sin defensa designada no se fija audiencia.</p>";
 
-    h += "<h2>Asesoría Tutelar</h2>" + tablaHTML([
-      ["Asesoría Tutelar de la causa", d.asesoria], ["Teléfono de contacto", d.asesoriaTel]]);
-    h += '<p class="nota">Se completa si hay personas menores de edad y resulta necesaria su intervención.</p>';
+    var asesoria = ver([
+      ["Asesoría Tutelar de la causa", d.asesoria, "asesoria"], ["Teléfono de contacto", d.asesoriaTel, "asesoriaTel"]]);
+    if (asesoria.length) {
+      h += "<h2>Asesoría Tutelar</h2>" + tablaHTML(asesoria);
+      h += '<p class="nota">Se completa si hay personas menores de edad y resulta necesaria su intervención.</p>';
+    }
 
-    h += "<h2>Contacto de fiscalía</h2>" + tablaHTML([
-      ["Fiscalía interviniente", d.fiscalia], ["Sumariante", d.sumariante],
-      ["Teléfono de contacto", d.fiscaliaTel], ["Correo electrónico", d.fiscaliaMail]]);
+    var fiscalia = ver([
+      ["Fiscalía interviniente", d.fiscalia, "fiscalia"], ["Sumariante", d.sumariante, "sumariante"],
+      ["Teléfono de contacto", d.fiscaliaTel, "fiscaliaTel"], ["Correo electrónico", d.fiscaliaMail, "fiscaliaMail"]]);
+    if (fiscalia.length) h += "<h2>Contacto de fiscalía</h2>" + tablaHTML(fiscalia);
 
     h += '<p class="cierre">Remitir a ' + DESTINO + " o realizar la actuación por el sistema EJE, según corresponda.</p>";
     return h;
@@ -401,7 +472,9 @@
       if (el.type !== "file") el.value = ""; else el.value = "";
     });
     estado = { denunciantes: [], denunciados: [], art92: null, art92ok: false };
+    document.body.removeAttribute("data-ocultos");
     pintarPartes("denunciantes"); pintarPartes("denunciados");
+    aplicarOcultos();
     document.getElementById("estadoArt92").innerHTML = "";
     mostrar("");
   });
