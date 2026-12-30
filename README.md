@@ -62,6 +62,24 @@ dentro del año `2026`.
 Requiere Microsoft Edge o Chrome. Otros navegadores no pueden escribir en
 carpetas; en ese caso el formulario indica los pasos para hacerlo a mano.
 
+### Con el Extractor de Datos
+
+Si la planilla se completa con el Extractor de Datos (la extensión de Chrome),
+los datos que se sacaron de la lista del bot con la × no se muestran y no salen
+en la ficha (Word, PDF ni carpeta). Por ejemplo, sin la Asesoría Tutelar, esa
+sección no aparece.
+
+- El bot los marca en `body[data-ocultos]` (claves separadas por espacio:
+  `asesoria`, `asesoriaTel`, `sumariante`, `denunciados.defensaTel`, …) y avisa
+  con el evento `xd:ocultos`.
+- Una sección sin casilleros a la vista no se muestra.
+- Arriba aparece un aviso con **Mostrar todo**; **Vaciar el formulario** también
+  vuelve a mostrar todo.
+- El CUIJ y los nombres no se ocultan nunca.
+- Lo oculto no se reclama como faltante.
+
+Sin el bot, la planilla funciona como siempre.
+
 ---
 
 ## Configuración
